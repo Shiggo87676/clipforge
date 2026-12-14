@@ -509,6 +509,11 @@ async def upload_cookies(file: UploadFile = File(...)):
     return {"ok": True}
 
 
+@app.get("/api/version")
+def version():
+    return {"version": "cookies-db-v2"}
+
+
 @app.post("/api/logout")
 def logout():
     try:
