@@ -1,9 +1,12 @@
 """FastAPI web app: serves the UI and drives the clipping pipeline."""
 from __future__ import annotations
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
 
-load_dotenv()
+    load_dotenv()
+except Exception:
+    pass
 
 import hashlib
 import io
