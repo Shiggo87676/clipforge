@@ -186,7 +186,10 @@ def _migrate_json_to_db() -> None:
             pass
 
 
-_migrate_json_to_db()
+try:
+    _migrate_json_to_db()
+except Exception:
+    pass
 
 
 def _reword(text: str, start: float, end: float) -> list[dict]:
