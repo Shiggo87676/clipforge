@@ -8,6 +8,27 @@ from .util import get_ffmpeg
 COOKIES_FILE = Path(__file__).resolve().parent.parent / "cookies.txt"
 
 
+def _cookies_file() -> Path | None:
+    """Return a cookies.txt path for yt-dlp, from the local file or the database."""
+    if COOKIES_FILE.exists():
+        return COOKIES_FILE
+    try:
+        import tempfile
+
+        from . import db
+
+        u = db.first_user()
+        if u:
+            content = db.get_settings(u["id"]).get("youtube_cookies")
+            if content:
+                tmp = Path(tempfile.gettempdir()) / "clipforge_cookies.txt"
+                tmp.write_text(content, encoding="utf-8")
+                return tmp
+    except Exception:
+        pass
+    return None
+
+
 def is_url(value: str) -> bool:
     return value.startswith(("http://", "https://", "www."))
 
@@ -58,8 +79,9 @@ def download(url: str, dest_dir: Path, name: str = "source", progress=None) -> P
         "socket_timeout": 60,
         "progress_hooks": [_hook],
     }
-    if COOKIES_FILE.exists():
-        opts["cookiefile"] = str(COOKIES_FILE)
+    cookies = _cookies_file()
+    if cookies:
+        opts["cookiefile"] = str(cookies)
     with yt_dlp.YoutubeDL(opts) as ydl:
         ydl.extract_info(url, download=True)
 

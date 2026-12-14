@@ -487,14 +487,25 @@ async def save_key(request: Request):
     return {"ok": True, "set": False}
 
 
+def _get_cookies_content() -> str | None:
+    uid = _uid()
+    if not uid:
+        return None
+    return db.get_settings(uid).get("youtube_cookies")
+
+
 @app.get("/api/cookies/status")
 def cookies_status():
-    return {"has_cookies": COOKIES_FILE.exists()}
+    return {"has_cookies": bool(_get_cookies_content())}
 
 
 @app.post("/api/cookies")
 async def upload_cookies(file: UploadFile = File(...)):
-    COOKIES_FILE.write_bytes(await file.read())
+    content = (await file.read()).decode("utf-8", errors="ignore")
+    uid = _uid()
+    if not uid:
+        return JSONResponse({"error": "Not logged in."}, status_code=400)
+    db.set_setting(uid, "youtube_cookies", content)
     return {"ok": True}
 
 
