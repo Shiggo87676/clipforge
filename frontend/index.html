@@ -164,6 +164,12 @@
           <div class="plan"><div><div class="name" id="sPlan">Free</div><div class="price">Local plan</div></div><span class="badge ready">Current</span></div>
           <div class="fld"><label>Credits</label><div id="sCredits">0 clips made</div><div class="meter"><div id="sMeter"></div></div></div>
           <div class="fld"><label>Groq API key</label><input type="password" id="sKey" placeholder="Leave empty to keep current key" /></div>
+          <div class="fld">
+            <label>YouTube cookies (to allow YouTube links)</label>
+            <div id="cookieStatus" style="font-size:12px;color:#64748b;margin-bottom:6px"></div>
+            <input type="file" id="cookieFile" accept=".txt" />
+            <button class="ghost" id="uploadCookies" style="margin-top:6px">Upload cookies.txt</button>
+          </div>
           <div class="fld"><label>Language</label><select id="sLang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="zh">中文</option></select></div>
           <div class="fld"><label>Social accounts</label><input type="text" id="sTiktok" placeholder="TikTok username" /><br/><br/><input type="text" id="sYoutube" placeholder="YouTube handle" /><br/><br/><input type="text" id="sInstagram" placeholder="Instagram username" /></div>
           <div class="srow"><button class="primary" id="saveSettings">Save</button><button class="danger" id="logoutBtn">Log out</button></div>
@@ -362,6 +368,8 @@
         const soc = s.social || {};
         $("sTiktok").value = soc.tiktok || ""; $("sYoutube").value = soc.youtube || ""; $("sInstagram").value = soc.instagram || "";
         $("sKey").value = "";
+        const cs = await fetch("/api/cookies/status").then(r => r.json());
+        $("cookieStatus").textContent = cs.has_cookies ? "✅ cookies.txt is set" : "No cookies.txt uploaded yet.";
       } catch (e) { alert(e.message); }
     }
     $("saveSettings").addEventListener("click", async () => {
@@ -372,6 +380,15 @@
         if (k) await fetch("/api/key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k }) });
         alert("Saved");
       } catch (e) { alert(e.message); }
+    });
+    $("uploadCookies").addEventListener("click", async () => {
+      const f = $("cookieFile").files[0];
+      if (!f) { alert("Choose a cookies.txt file first."); return; }
+      const fd = new FormData();
+      fd.append("file", f);
+      const r = await fetch("/api/cookies", { method: "POST", body: fd }).then(r => r.json());
+      if (r.error) { alert(r.error); return; }
+      $("cookieStatus").textContent = "✅ cookies.txt uploaded";
     });
     $("logoutBtn").addEventListener("click", async () => {
       await fetch("/api/auth/logout", { method: "POST" });

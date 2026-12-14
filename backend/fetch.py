@@ -5,6 +5,8 @@ from pathlib import Path
 
 from .util import get_ffmpeg
 
+COOKIES_FILE = Path(__file__).resolve().parent.parent / "cookies.txt"
+
 
 def is_url(value: str) -> bool:
     return value.startswith(("http://", "https://", "www."))
@@ -56,6 +58,8 @@ def download(url: str, dest_dir: Path, name: str = "source", progress=None) -> P
         "socket_timeout": 60,
         "progress_hooks": [_hook],
     }
+    if COOKIES_FILE.exists():
+        opts["cookiefile"] = str(COOKIES_FILE)
     with yt_dlp.YoutubeDL(opts) as ydl:
         ydl.extract_info(url, download=True)
 

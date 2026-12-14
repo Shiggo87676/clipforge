@@ -68,6 +68,9 @@ def _groq_key() -> str | None:
     return None
 
 
+COOKIES_FILE = BASE / "cookies.txt"
+
+
 SETTINGS_FILE = BASE / "settings.json"
 AUTH_FILE = BASE / "auth.json"
 HISTORY_FILE = BASE / "history.json"
@@ -482,6 +485,17 @@ async def save_key(request: Request):
         (BASE / ".groq_key").write_text(key, encoding="utf-8")
         return {"ok": True, "set": True}
     return {"ok": True, "set": False}
+
+
+@app.get("/api/cookies/status")
+def cookies_status():
+    return {"has_cookies": COOKIES_FILE.exists()}
+
+
+@app.post("/api/cookies")
+async def upload_cookies(file: UploadFile = File(...)):
+    COOKIES_FILE.write_bytes(await file.read())
+    return {"ok": True}
 
 
 @app.post("/api/logout")
