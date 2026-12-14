@@ -382,6 +382,9 @@ async def add_caption(job_id: str, name: str, request: Request):
 
     ref = clip_dir / "reframed.mp4"
     if not ref.exists():
+        # Clips made without captions were renamed to clip_XX.mp4; use that instead.
+        ref = root / name
+    if not ref.exists():
         return JSONResponse({"error": "Source clip not found."}, status_code=404)
 
     cap = CAPTION_PRESETS.get(style, CAPTION_PRESETS["default"])
