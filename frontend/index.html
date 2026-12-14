@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ClipForge</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f6f9; color: #1a202c; }
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar { width: 220px; background: #1a1e27; color: #fff; padding: 20px 14px; flex-shrink: 0; display: flex; flex-direction: column; }
+  .brand { font-size: 18px; font-weight: 700; padding: 0 8px 20px; display: flex; align-items: center; gap: 8px; }
+  .brand .dot { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #5b8cff, #7c4dff); display: grid; place-items: center; font-size: 13px; }
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav a { color: rgba(255,255,255,.55); text-decoration: none; padding: 10px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  .nav a.active { background: #5b8cff; color: #fff; }
+  .nav a:not(.active):hover { background: rgba(255,255,255,.08); color: #fff; }
+  .nav a .count { float: right; font-size: 12px; opacity: .7; }
+
+  .main { flex: 1; padding: 26px 30px; min-width: 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .top h2 { font-size: 22px; font-weight: 700; }
+  .primary { background: #5b8cff; color: #fff; border: 0; padding: 10px 18px; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .primary:hover { background: #4a7cf0; }
+  .ghost { background: #fff; border: 1px solid #d7dce5; color: #334155; padding: 9px 14px; border-radius: 9px; font-size: 13px; cursor: pointer; font: inherit; }
+  .ghost:hover { border-color: #5b8cff; }
+  .danger { background: #fee2e2; border: 1px solid #fecaca; color: #b91c1c; }
+  .danger:hover { background: #fecaca; }
+  .block { width: 100%; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .stat { background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .stat .num { font-size: 26px; font-weight: 700; }
+  .stat .lbl { color: #64748b; font-size: 13px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+  .card { background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: box-shadow .15s, transform .1s; }
+  .card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.08); transform: translateY(-1px); }
+  .card .thumb { aspect-ratio: 16/9; background: #e2e8f0; object-fit: cover; width: 100%; display: block; }
+  .card .body { padding: 12px 14px 14px; }
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-bottom: 7px; }
+  .badge.ready { background: #d1fae5; color: #065f46; }
+  .badge.proc { background: #fef3c7; color: #92400e; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  .score { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+  .card .title { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+  .card .sub { font-size: 12.5px; color: #6b7280; margin-top: 4px; }
+
+  .empty { text-align: center; padding: 70px 20px; background: #fff; border: 1px dashed #d7dce5; border-radius: 14px; }
+  .empty .icon { font-size: 42px; }
+  .empty .title { font-size: 18px; font-weight: 700; margin-top: 10px; }
+  .empty .sub { color: #6b7280; font-size: 14px; margin: 6px 0 20px; }
+
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+  .clip { background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; overflow: hidden; }
+  .clip video { width: 100%; display: block; background: #000; aspect-ratio: 9/16; }
+  .clip .body { padding: 12px 14px 14px; }
+  .clip .meta { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .clip .score { background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: 14px; }
+  .clip .score.hi { color: #065f46; background: #d1fae5; } .clip .score.mid { color: #92400e; background: #fef3c7; }
+  .ts { color: #6b7280; font-size: 13px; }
+  .dl { margin-left: auto; color: #4a7cf0; font-size: 13px; text-decoration: none; }
+  .cap { min-height: 60px; resize: vertical; font-size: 13px; margin-bottom: 8px; width: 100%; border: 1px solid #d7dce5; border-radius: 8px; padding: 8px; font: inherit; }
+  .caprow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .caprow select { flex: 1; font-size: 13px; padding: 8px 10px; border: 1px solid #d7dce5; border-radius: 8px; }
+  .caprow label { font-size: 12px; color: #334155; white-space: nowrap; }
+  .row2 { display: flex; gap: 8px; }
+  .row2 button { flex: 1; background: #fff; border: 1px solid #d7dce5; color: #334155; font-size: 13px; padding: 9px; border-radius: 8px; cursor: pointer; }
+  .row2 button:hover { border-color: #5b8cff; }
+  .titles { background: #f8fafc; border: 1px solid #e5e9f0; border-radius: 9px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+  .titles .t { font-weight: 700; } .titles .d { color: #64748b; margin-top: 4px; } .titles .h { color: #4a7cf0; margin-top: 4px; }
+  .dlall { display: inline-block; margin-bottom: 14px; color: #4a7cf0; text-decoration: none; font-weight: 600; }
+
+  .qitem { background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; }
+  .spinner { width: 16px; height: 16px; border: 2px solid #d7dce5; border-top-color: #5b8cff; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .qitem .stage { color: #6b7280; font-size: 13px; }
+
+  .panel { background: #fff; border: 1px solid #e5e9f0; border-radius: 12px; padding: 22px; max-width: 560px; }
+  .fld { margin-bottom: 14px; }
+  .fld label { display: block; font-size: 12.5px; color: #64748b; margin-bottom: 6px; }
+  .fld input, .fld select { width: 100%; border: 1px solid #d7dce5; border-radius: 9px; padding: 10px 12px; font: inherit; }
+  .plan { background: #f8fafc; border: 1px solid #e5e9f0; border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .plan .name { font-weight: 700; }
+  .plan .price { color: #64748b; font-size: 13px; }
+  .meter { height: 8px; background: #e5e9f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .meter > div { height: 100%; background: #5b8cff; width: 0%; transition: width .3s; }
+  .srow { display: flex; gap: 10px; }
+  .srow button { flex: 1; }
+
+  .modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .modal-card { background: #fff; border-radius: 14px; width: 100%; max-width: 560px; max-height: 90vh; overflow: auto; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid #e5e9f0; }
+  .modal-head h2 { margin: 0; font-size: 17px; }
+  .x { background: none; border: 0; color: #6b7280; font-size: 18px; cursor: pointer; }
+  .modal-body { padding: 18px; }
+
+  label { color: #64748b; font-size: 12.5px; display: block; margin: 0 0 6px; }
+  input[type=text], input[type=password], select, textarea { width: 100%; background: #fff; border: 1px solid #d7dce5; color: #1a202c; padding: 10px 12px; border-radius: 9px; font: inherit; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #5b8cff; }
+  .drop { border: 1.5px dashed #c3cbd8; border-radius: 12px; padding: 28px; text-align: center; color: #64748b; cursor: pointer; }
+  .drop strong { color: #1a202c; }
+  .drop input { display: none; }
+  .hint { font-size: 13px; margin-top: 4px; }
+  .fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  @media (max-width: 760px) { .fgrid { grid-template-columns: 1fr 1fr; } .app { flex-direction: column; } .sidebar { width: 100%; flex-direction: row; align-items: center; } .nav { flex-direction: row; } }
+  .check { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #1a202c; font-size: 14px; }
+  .check input { width: auto; accent-color: #5b8cff; }
+  .status { margin-top: 14px; color: #64748b; font-size: 14px; }
+  .status.err { color: #b91c1c; }
+
+  .user { padding: 12px; font-size: 13px; color: rgba(255,255,255,.7); border-top: 1px solid rgba(255,255,255,.1); margin-top: 12px; }
+  .login-screen { position: fixed; inset: 0; background: #1a1e27; display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .login-card { background: #fff; border-radius: 16px; padding: 32px; width: 100%; max-width: 360px; text-align: center; }
+  .login-card .brand { font-size: 20px; font-weight: 700; color: #1a202c; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; }
+  .login-card .dot { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #5b8cff, #7c4dff); display: grid; place-items: center; font-size: 13px; color: #fff; }
+  .login-card h2 { margin: 0 0 16px; font-size: 18px; }
+  .login-card input { margin-bottom: 12px; }
+  .login-card .primary { width: 100%; margin-bottom: 8px; }
+  .login-card .link { background: none; border: 0; color: #5b8cff; cursor: pointer; font: inherit; font-size: 13px; }
+  .pw { position: relative; margin-bottom: 12px; }
+  .pw input { padding-right: 40px; margin-bottom: 0; }
+  .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; font-size: 16px; color: #64748b; padding: 4px; }
+  .login-card .err { color: #b91c1c; font-size: 13px; margin-top: 8px; }
+  .login-card .note { background: #f8fafc; border: 1px solid #e5e9f0; border-radius: 8px; padding: 10px; font-size: 13px; color: #334155; margin-bottom: 12px; text-align: left; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <nav class="sidebar">
+      <div class="brand"><span class="dot">C</span> ClipForge</div>
+      <div class="nav">
+        <a id="navProjects" class="active">Projects</a>
+        <a id="navClips">Clips</a>
+        <a id="navQueue">Queue <span class="count" id="queueCount"></span></a>
+        <a id="navSettings">Settings</a>
+      </div>
+      <div class="user" id="sidebarUser"></div>
+    </nav>
+
+    <main class="main">
+      <div id="projectsView">
+        <div class="top"><h2>Projects</h2><button class="primary" id="clipBtn">＋ Clip</button></div>
+        <div class="stats" id="stats"></div>
+        <div class="grid" id="projectsGrid"></div>
+      </div>
+
+      <div id="clipsView" style="display:none">
+        <div class="top"><h2>Clips</h2></div>
+        <div class="grid" id="clipsGrid"></div>
+      </div>
+
+      <div id="queueView" style="display:none">
+        <div class="top"><h2>Queue</h2></div>
+        <div id="queueList"></div>
+      </div>
+
+      <div id="settingsView" style="display:none">
+        <div class="top"><h2>Settings</h2></div>
+        <div class="panel">
+          <div class="fld"><label>Username</label><input type="text" id="sUser" /></div>
+          <div class="fld"><label>Email</label><input type="text" id="sEmail" /></div>
+          <div class="plan"><div><div class="name" id="sPlan">Free</div><div class="price">Local plan</div></div><span class="badge ready">Current</span></div>
+          <div class="fld"><label>Credits</label><div id="sCredits">0 clips made</div><div class="meter"><div id="sMeter"></div></div></div>
+          <div class="fld"><label>Groq API key</label><input type="password" id="sKey" placeholder="Leave empty to keep current key" /></div>
+          <div class="fld"><label>Language</label><select id="sLang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="zh">中文</option></select></div>
+          <div class="fld"><label>Social accounts</label><input type="text" id="sTiktok" placeholder="TikTok username" /><br/><br/><input type="text" id="sYoutube" placeholder="YouTube handle" /><br/><br/><input type="text" id="sInstagram" placeholder="Instagram username" /></div>
+          <div class="srow"><button class="primary" id="saveSettings">Save</button><button class="danger" id="logoutBtn">Log out</button></div>
+          <button class="danger block" id="deleteBtn" style="margin-top:10px">Delete account</button>
+        </div>
+      </div>
+
+      <div id="resultsView" style="display:none">
+        <button class="ghost" id="backBtn" style="margin-bottom:16px">← Back</button>
+        <div class="results" id="results"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="newModal" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head"><h2>New clip</h2><button id="closeNew" class="x">✕</button></div>
+      <div class="modal-body">
+        <div class="drop" id="drop"><strong>Drop a video here</strong> or click to choose
+          <div class="hint" id="fileLabel">No file selected</div>
+          <input type="file" id="file" accept="video/*" /></div>
+        <input type="text" id="url" placeholder="…or paste a link (YouTube, Vimeo, etc.)" style="margin-top:12px" />
+        <div class="fgrid">
+          <div><label for="n">Clips</label><select id="n"><option>1</option><option>2</option><option>3</option><option selected>5</option><option>8</option><option>10</option><option value="all">All</option></select></div>
+          <div><label for="model">Model</label><select id="model"><option value="tiny" selected>tiny</option><option value="base">base</option><option value="small">small</option></select></div>
+          <div><label for="aspect">Aspect</label><select id="aspect"><option value="9:16" selected>9:16</option><option value="1:1">1:1</option><option value="16:9">16:9</option></select></div>
+          <div><label for="clen">Clip length</label><select id="clen"><option value="15">15 sec</option><option value="30">30 sec</option><option value="45" selected>45 sec</option><option value="60">1 min</option><option value="90">1.5 min</option><option value="120">2 min</option></select></div>
+          <div><label for="prov">Transcription</label><select id="prov"><option value="local" selected>Local</option><option value="groq">Cloud (fast)</option></select></div>
+          <div><label for="apikey">Groq API key</label><input type="password" id="apikey" placeholder="gsk_… (saved)" /></div>
+          <div><label>&nbsp;</label><label class="check"><input type="checkbox" id="spk" /> speaker labels</label></div>
+          <div><label>&nbsp;</label><button class="primary" id="go" style="width:100%">Make clips</button></div>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-screen" id="loginScreen" style="display:none">
+    <div class="login-card">
+      <div class="brand"><span class="dot">C</span> ClipForge</div>
+
+      <div id="loginForm">
+        <h2>Log in</h2>
+        <input type="text" id="loginUser" placeholder="Username" />
+        <div class="pw"><input type="password" id="loginPass" placeholder="Password" /><button class="eye" data-target="loginPass">👁</button></div>
+        <button class="primary" id="loginBtn">Log in</button>
+        <button class="link" id="toSignup">Create account</button>
+        <div id="loginMsg" class="err"></div>
+      </div>
+
+      <div id="signupForm" style="display:none">
+        <h2>Create account</h2>
+        <input type="text" id="suUser" placeholder="Username" />
+        <input type="text" id="suEmail" placeholder="Email" />
+        <div class="pw"><input type="password" id="suPass" placeholder="Password" /><button class="eye" data-target="suPass">👁</button></div>
+        <button class="primary" id="sendCodeBtn">Send verification code</button>
+        <button class="link" id="toLogin">Have an account? Log in</button>
+        <div id="suMsg" class="err"></div>
+      </div>
+
+      <div id="codeForm" style="display:none">
+        <h2>Verify email</h2>
+        <div id="codeNote" class="note"></div>
+        <input type="text" id="codeInput" placeholder="6-digit code" maxlength="6" />
+        <button class="primary" id="verifyBtn">Verify &amp; create account</button>
+        <button class="link" id="backToSignup">Back</button>
+        <div id="codeMsg" class="err"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const drop = $("drop"), fileInput = $("file"), fileLabel = $("fileLabel");
+    drop.addEventListener("click", () => fileInput.click());
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.style.borderColor = "#5b8cff"; });
+    drop.addEventListener("dragleave", () => drop.style.borderColor = "");
+    drop.addEventListener("drop", (e) => { e.preventDefault(); drop.style.borderColor = ""; if (e.dataTransfer.files.length) fileInput.files = e.dataTransfer.files; fileLabel.textContent = e.dataTransfer.files[0]?.name || "No file selected"; });
+    fileInput.addEventListener("change", () => fileLabel.textContent = fileInput.files[0]?.name || "No file selected");
+
+    function status(msg, err) { $("status").textContent = msg; $("status").className = "status" + (err ? " err" : ""); }
+    function scoreClass(s) { return s >= 60 ? "hi" : s >= 35 ? "mid" : "lo"; }
+    function fmt(sec) { const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return `${m}:${String(s).padStart(2, "0")}`; }
+    function timeAgo(iso) {
+      if (!iso) return "";
+      const d = new Date(iso); if (isNaN(d)) return "";
+      const s = Math.floor((Date.now() - d.getTime()) / 1000);
+      if (s < 60) return "just now";
+      const m = Math.floor(s / 60); if (m < 60) return m + "m ago";
+      const h = Math.floor(m / 60); if (h < 24) return h + "h ago";
+      return Math.floor(h / 24) + "d ago";
+    }
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    // View switching
+    const views = { projects: $("projectsView"), clips: $("clipsView"), queue: $("queueView"), settings: $("settingsView"), results: $("resultsView") };
+    const navs = { projects: $("navProjects"), clips: $("navClips"), queue: $("navQueue"), settings: $("navSettings") };
+    function showView(name) {
+      for (const k in views) views[k].style.display = (k === name) ? "" : "none";
+      for (const k in navs) navs[k].className = (k === name) ? "active" : "";
+      if (name === "projects") loadProjects();
+      else if (name === "clips") loadClips();
+      else if (name === "queue") loadQueue();
+      else if (name === "settings") loadSettings();
+    }
+    $("navProjects").addEventListener("click", () => showView("projects"));
+    $("navClips").addEventListener("click", () => showView("clips"));
+    $("navQueue").addEventListener("click", () => showView("queue"));
+    $("navSettings").addEventListener("click", () => showView("settings"));
+    $("backBtn").addEventListener("click", () => showView("projects"));
+
+    function openNew() { $("newModal").style.display = "flex"; }
+    $("clipBtn").addEventListener("click", openNew);
+    $("closeNew").addEventListener("click", () => $("newModal").style.display = "none");
+
+    async function getHistory() {
+      try { const h = await fetch("/api/history").then(r => r.json()); return Array.isArray(h) ? h : []; }
+      catch (e) { return []; }
+    }
+
+    function flattenClips(hist) {
+      const out = [];
+      for (const h of hist) if (h && Array.isArray(h.clips)) for (const c of h.clips) out.push(Object.assign({}, c, { job_id: h.job_id, source: h.source, created_at: h.created_at }));
+      return out;
+    }
+
+    async function loadProjects() {
+      const stats = $("stats"), grid = $("projectsGrid");
+      const hist = await getHistory();
+      const totalClips = hist.reduce((s, h) => s + (h.n_clips || 0), 0);
+      stats.innerHTML = '<div class="stat"><div class="num">' + hist.length + '</div><div class="lbl">Projects</div></div>' +
+        '<div class="stat"><div class="num">' + totalClips + '</div><div class="lbl">Clips</div></div>';
+      grid.innerHTML = "";
+      if (!hist.length) {
+        grid.innerHTML = '<div class="empty"><div class="icon">🎬</div><div class="title">No projects yet</div><div class="sub">Click "＋ Clip" to turn your first long video into short clips.</div><button class="primary" id="emptyNew">＋ Clip</button></div>';
+        document.getElementById("emptyNew").addEventListener("click", openNew);
+        return;
+      }
+      for (const h of hist) {
+        const el = document.createElement("div");
+        el.className = "card";
+        const thumb = h.clips && h.clips[0] ? "/api/clips/" + h.job_id + "/" + h.clips[0].thumb : "";
+        el.innerHTML = (thumb ? '<img class="thumb" src="' + thumb + '" />' : '<div class="thumb"></div>') +
+          '<div class="body"><span class="badge ready">Ready</span><div class="title">' + esc(h.source || "Video") + '</div>' +
+          '<div class="sub">' + (h.n_clips || 0) + ' clips • ' + timeAgo(h.created_at) + '</div></div>';
+        el.addEventListener("click", () => { render({ job_id: h.job_id, clips: h.clips || [] }); showView("results"); });
+        grid.appendChild(el);
+      }
+    }
+
+    async function loadClips() {
+      const grid = $("clipsGrid");
+      const cards = flattenClips(await getHistory());
+      grid.innerHTML = "";
+      if (!cards.length) {
+        grid.innerHTML = '<div class="empty"><div class="icon">🎬</div><div class="title">No clips yet</div><div class="sub">Your generated clips will appear here.</div></div>';
+        return;
+      }
+      for (const c of cards) {
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = '<img class="thumb" src="/api/clips/' + c.job_id + '/' + c.thumb + '" />' +
+          '<div class="body"><span class="badge ready">Ready</span> <span class="score">' + c.score + '</span>' +
+          '<div class="title">' + esc((c.text || "Clip").slice(0, 46) + ((c.text || "").length > 46 ? "…" : "")) + '</div>' +
+          '<div class="sub">' + esc(c.source || "Video") + ' • ' + timeAgo(c.created_at) + '</div></div>';
+        el.addEventListener("click", () => { render({ job_id: c.job_id, clips: [c] }); showView("results"); });
+        grid.appendChild(el);
+      }
+    }
+
+    async function loadQueue() {
+      const list = $("queueList");
+      let q = [];
+      try { q = await fetch("/api/queue").then(r => r.json()); } catch (e) { q = []; }
+      if (!Array.isArray(q)) q = [];
+      $("queueCount").textContent = q.length ? q.length : "";
+      if (!q.length) { list.innerHTML = '<div class="empty"><div class="icon">⏳</div><div class="title">Queue is empty</div><div class="sub">Nothing is processing right now.</div></div>'; return; }
+      list.innerHTML = "";
+      for (const j of q) {
+        const el = document.createElement("div");
+        el.className = "qitem";
+        el.innerHTML = '<div class="spinner"></div><div><strong>' + (j.status === "queued" ? "Waiting" : "Processing") + '</strong></div><div class="stage">' + esc(j.stage || "starting") + '…</div>';
+        list.appendChild(el);
+      }
+      setTimeout(loadQueue, 2000);
+    }
+
+    async function loadSettings() {
+      try {
+        const s = await fetch("/api/settings").then(r => r.json());
+        $("sUser").value = s.username || ""; $("sEmail").value = s.email || "";
+        $("sPlan").textContent = s.plan || "Free";
+        $("sCredits").textContent = (s.clips_made || 0) + " clips made";
+        $("sMeter").style.width = Math.min(100, (s.clips_made || 0)) + "%";
+        $("sLang").value = s.language || "en";
+        const soc = s.social || {};
+        $("sTiktok").value = soc.tiktok || ""; $("sYoutube").value = soc.youtube || ""; $("sInstagram").value = soc.instagram || "";
+        $("sKey").value = "";
+      } catch (e) { alert(e.message); }
+    }
+    $("saveSettings").addEventListener("click", async () => {
+      try {
+        const body = { username: $("sUser").value, email: $("sEmail").value, language: $("sLang").value, tiktok: $("sTiktok").value, youtube: $("sYoutube").value, instagram: $("sInstagram").value };
+        await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const k = $("sKey").value.trim();
+        if (k) await fetch("/api/key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k }) });
+        alert("Saved");
+      } catch (e) { alert(e.message); }
+    });
+    $("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      localStorage.removeItem("clipforge_user");
+      $("sidebarUser").textContent = "";
+      $("loginMsg").textContent = ""; $("suMsg").textContent = ""; $("codeMsg").textContent = "";
+      $("loginUser").value = ""; $("loginPass").value = "";
+      loginScreen.style.display = "flex";
+      showForm("login");
+    });
+    $("deleteBtn").addEventListener("click", async () => {
+      if (!confirm("Delete ALL ClipForge data (settings, API key, and every generated clip)? This cannot be undone.")) return;
+      await fetch("/api/reset", { method: "POST" });
+      loadSettings(); showView("projects");
+    });
+
+    function render(result) {
+      const box = $("results");
+      box.innerHTML = '<a class="dlall" href="/api/download/' + result.job_id + '">⬇ Download all clips (.zip)</a>';
+      (result.clips || []).forEach((c) => {
+        const el = document.createElement("div");
+        el.className = "clip";
+        const vidUrl = "/api/clips/" + result.job_id + "/" + c.rel;
+        el.innerHTML = '<video src="' + vidUrl + '" poster="/api/clips/' + result.job_id + '/' + c.thumb + '" controls playsinline></video>' +
+          '<div class="body"><div class="meta">' +
+          '<span class="score ' + scoreClass(c.score) + '">' + c.score + '</span>' +
+          '<span class="ts">' + fmt(c.start) + ' – ' + fmt(c.end) + '</span>' +
+          '<a class="dl" href="' + vidUrl + '" download>Download</a></div>' +
+          '<div class="titles" style="display:none"></div>' +
+          '<textarea class="cap">' + esc(c.text) + '</textarea>' +
+          '<div class="caprow"><select class="cstyle"><option value="default" selected>Default</option><option value="big">Big &amp; Bold</option><option value="minimal">Minimal</option><option value="top">Top</option><option value="neon">Neon</option></select>' +
+          '<label><input type="checkbox" class="hl" checked /> highlight</label></div>' +
+          '<div class="row2"><button class="addcap">Add caption</button><button class="title">✨ Title</button></div></div>';
+        el.querySelector(".addcap").addEventListener("click", () => addCaption(result.job_id, c.rel, el));
+        el.querySelector(".title").addEventListener("click", () => genTitle(result.job_id, c.rel, el));
+        box.appendChild(el);
+      });
+    }
+
+    async function addCaption(jobId, rel, el) {
+      const ta = el.querySelector(".cap"), style = el.querySelector(".cstyle").value, hl = el.querySelector(".hl").checked;
+      const video = el.querySelector("video"), dl = el.querySelector(".dl"), btn = el.querySelector(".addcap");
+      btn.disabled = true; btn.textContent = "Adding…";
+      try {
+        const d = await fetch("/api/caption/" + jobId + "/" + rel, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ style, text: ta.value, highlight: hl }) }).then(r => r.json());
+        if (d.error) throw new Error(d.error);
+        const u = "/api/clips/" + jobId + "/" + d.rel; video.src = u; video.load(); dl.href = u;
+      } catch (e) { alert(e.message); } finally { btn.disabled = false; btn.textContent = "Add caption"; }
+    }
+
+    async function genTitle(jobId, rel, el) {
+      const box = el.querySelector(".titles"), btn = el.querySelector(".title");
+      btn.disabled = true; btn.textContent = "…";
+      try {
+        const d = await fetch("/api/titles/" + jobId + "/" + rel, { method: "POST" }).then(r => r.json());
+        if (d.error) throw new Error(d.error);
+        box.replaceChildren(); box.style.display = "block";
+        const mk = (cls, txt) => { const div = document.createElement("div"); div.className = cls; div.textContent = txt || ""; box.appendChild(div); };
+        mk("t", d.title); mk("d", d.description); mk("h", d.hashtags);
+      } catch (e) { alert(e.message); } finally { btn.disabled = false; btn.textContent = "✨ Title"; }
+    }
+
+    $("go").addEventListener("click", async () => {
+      const file = fileInput.files[0], url = $("url").value.trim();
+      if (!file && !url) { status("Choose a file or paste a link.", true); return; }
+      const fd = new FormData();
+      if (file) fd.append("file", file);
+      fd.append("url", url);
+      fd.append("n_clips", $("n").value === "all" ? "5" : $("n").value);
+      fd.append("cover_all", $("n").value === "all" ? "true" : "false");
+      fd.append("model", $("model").value);
+      fd.append("aspect", $("aspect").value);
+      fd.append("clip_length", $("clen").value);
+      fd.append("speaker_labels", $("spk").checked ? "true" : "false");
+      fd.append("provider", $("prov").value);
+      fd.append("api_key", $("apikey").value);
+      $("go").disabled = true; status("Starting…");
+      try {
+        const data = await fetch("/api/process", { method: "POST", body: fd }).then(r => r.json());
+        if (data.error) throw new Error(data.error);
+        $("newModal").style.display = "none";
+        showView("queue");
+        poll(data.job_id);
+      } catch (e) { status(e.message, true); $("go").disabled = false; }
+    });
+
+    async function poll(id) {
+      try {
+        const j = await fetch("/api/jobs/" + id).then(r => r.json());
+        if (j.status === "done") {
+          $("go").disabled = false; status("");
+          render({ job_id: id, clips: j.result.clips });
+          showView("results");
+          loadProjects();
+          return;
+        }
+        if (j.status === "error") { status("Error: " + (j.error || "unknown"), true); $("go").disabled = false; showView("queue"); return; }
+        setTimeout(() => poll(id), 2000);
+      } catch (e) { status(e.message, true); $("go").disabled = false; }
+    }
+
+    // Auth
+    const loginScreen = $("loginScreen");
+    const loginForm = $("loginForm"), signupForm = $("signupForm"), codeForm = $("codeForm");
+    let pending = {};
+
+    function showForm(which) {
+      loginForm.style.display = which === "login" ? "" : "none";
+      signupForm.style.display = which === "signup" ? "" : "none";
+      codeForm.style.display = which === "code" ? "" : "none";
+    }
+    function enterApp(username) {
+      localStorage.setItem("clipforge_user", username);
+      loginScreen.style.display = "none";
+      $("sidebarUser").textContent = "👤 " + username;
+      loadProjects(); loadQueue();
+    }
+
+    document.querySelectorAll(".eye").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const inp = $(btn.dataset.target);
+        inp.type = inp.type === "password" ? "text" : "password";
+      });
+    });
+
+    async function checkAuth() {
+      if (localStorage.getItem("clipforge_user")) {
+        loginScreen.style.display = "none";
+        $("sidebarUser").textContent = "👤 " + localStorage.getItem("clipforge_user");
+        loadProjects(); loadQueue();
+        return;
+      }
+      loginScreen.style.display = "flex";
+      try {
+        const s = await fetch("/api/auth/status").then(r => r.json());
+        showForm(s.has_user ? "login" : "signup");
+      } catch (e) { showForm("login"); }
+    }
+
+    $("loginBtn").addEventListener("click", async () => {
+      const username = $("loginUser").value.trim(), password = $("loginPass").value;
+      if (!username || !password) { $("loginMsg").textContent = "Enter your username and password."; return; }
+      try {
+        const d = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) }).then(r => r.json());
+        if (d.error) throw new Error(d.error);
+        $("loginMsg").textContent = "";
+        enterApp(d.username || username);
+      } catch (e) { $("loginMsg").textContent = e.message; }
+    });
+
+    $("sendCodeBtn").addEventListener("click", async () => {
+      const username = $("suUser").value.trim(), email = $("suEmail").value.trim(), password = $("suPass").value;
+      if (!username || !email || !password) { $("suMsg").textContent = "Fill in all fields."; return; }
+      if (email.indexOf("@") === -1) { $("suMsg").textContent = "Enter a valid email."; return; }
+      if (password.length < 4) { $("suMsg").textContent = "Password must be at least 4 characters."; return; }
+      pending = { username, email, password };
+      try {
+        const d = await fetch("/api/auth/request-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }).then(r => r.json());
+        if (d.error) throw new Error(d.error);
+        $("codeNote").innerHTML = d.emailed
+          ? 'A verification code was sent to <strong>' + email + '</strong>. Check your inbox.'
+          : 'Local version: your code is <strong>' + d.code + '</strong>.';
+        $("codeMsg").textContent = "";
+        showForm("code");
+      } catch (e) { $("suMsg").textContent = e.message; }
+    });
+
+    $("verifyBtn").addEventListener("click", async () => {
+      const code = $("codeInput").value.trim();
+      if (!code) { $("codeMsg").textContent = "Enter the 6-digit code."; return; }
+      try {
+        const d = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: pending.username, email: pending.email, password: pending.password, code }) }).then(r => r.json());
+        if (d.error) throw new Error(d.error);
+        $("codeMsg").textContent = "";
+        enterApp(d.username || pending.username);
+      } catch (e) { $("codeMsg").textContent = e.message; }
+    });
+
+    $("toSignup").addEventListener("click", () => { $("suMsg").textContent = ""; showForm("signup"); });
+    $("toLogin").addEventListener("click", () => { $("loginMsg").textContent = ""; showForm("login"); });
+    $("backToSignup").addEventListener("click", () => { $("codeMsg").textContent = ""; showForm("signup"); });
+
+    checkAuth();
+  </script>
+</body>
+</html>

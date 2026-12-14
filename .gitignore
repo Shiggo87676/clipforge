@@ -1,0 +1,34 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local dependencies (created by `pip install --target vendor`)
+vendor/
+.pip-cache/
+.tmp/
+
+# Runtime caches and outputs
+.cache/
+work/
+tests/out/
+tests/*.mp4
+tests/*.mp3
+tests/*.wav
+tests/*.png
+
+# Secrets and local database
+.env
+.groq_key
+.hf_token
+clipforge.db
+*.db
+auth.json
+settings.json
+history.json
+
+# Logs and temp
+srv.log
+srv.err
+.clipforge_tmp/
+tmpw9ox9iva/
