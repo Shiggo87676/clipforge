@@ -434,8 +434,16 @@
       btn.disabled = true; btn.textContent = "Adding…";
       try {
         const d = await fetch("/api/caption/" + jobId + "/" + rel, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ style, text: ta.value, highlight: hl }) }).then(r => r.json());
-        if (d.error) throw new Error(d.error);
-        const u = "/api/clips/" + jobId + "/" + d.rel; video.src = u; video.load(); dl.href = u;
+        if (d.error || d.detail) throw new Error(d.error || d.detail);
+        const capId = d.caption_id;
+        for (let i = 0; i < 240; i++) {
+          await new Promise(r => setTimeout(r, 1500));
+          const s = await fetch("/api/caption/status/" + capId).then(r => r.json());
+          if (s.status === "done") { const u = "/api/clips/" + jobId + "/" + s.rel; video.src = u; video.load(); dl.href = u; return; }
+          if (s.status === "error") throw new Error(s.error || "Caption failed.");
+          btn.textContent = "Adding… " + Math.round(i * 1.5) + "s";
+        }
+        throw new Error("Caption timed out.");
       } catch (e) { alert(e.message); } finally { btn.disabled = false; btn.textContent = "Add caption"; }
     }
 

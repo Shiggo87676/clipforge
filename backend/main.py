@@ -46,6 +46,7 @@ app = FastAPI(title="ClipForge")
 
 jobs: dict[str, dict] = {}
 lock = threading.Lock()
+_caption_jobs: dict[str, dict] = {}
 
 
 def _hf_token() -> str | None:
@@ -366,37 +367,57 @@ async def add_caption(job_id: str, name: str, request: Request):
     if not words_path.exists():
         return JSONResponse({"error": "Caption data not found."}, status_code=404)
 
-    info = json.loads(words_path.read_text(encoding="utf-8"))
-    w = info.get("w", 1080)
-    h = info.get("h", 1920)
-    orig = info.get("words", [])
-    s0 = orig[0]["start"] if orig else 0.0
-    e0 = orig[-1]["end"] if orig else 3.0
+    cap_id = secrets.token_hex(8)
+    _caption_jobs[cap_id] = {"status": "processing"}
 
-    if text:
-        words = _reword(text, s0, e0)
-    else:
-        words = orig
-    if not words:
-        return JSONResponse({"error": "No caption words."}, status_code=400)
+    def _work() -> None:
+        try:
+            info = json.loads(words_path.read_text(encoding="utf-8"))
+            w = info.get("w", 1080)
+            h = info.get("h", 1920)
+            orig = info.get("words", [])
+            s0 = orig[0]["start"] if orig else 0.0
+            e0 = orig[-1]["end"] if orig else 3.0
+            words = _reword(text, s0, e0) if text else orig
+            if not words:
+                _caption_jobs[cap_id] = {"status": "error", "error": "No caption words."}
+                return
 
-    ref = clip_dir / "reframed.mp4"
-    if not ref.exists():
-        # Clips made without captions were renamed to clip_XX.mp4; use that instead.
-        ref = root / name
-    if not ref.exists():
-        return JSONResponse({"error": "Source clip not found."}, status_code=404)
+            ref = clip_dir / "reframed.mp4"
+            if not ref.exists():
+                # Clips made without captions were renamed to clip_XX.mp4; use that instead.
+                ref = root / name
+            if not ref.exists():
+                _caption_jobs[cap_id] = {"status": "error", "error": "Source clip not found."}
+                return
 
-    cap = CAPTION_PRESETS.get(style, CAPTION_PRESETS["default"])
-    ass = clip_dir / "captions_cap.ass"
-    make_captions_ass(
-        words, ass, w, h,
-        color=cap["color"], font_size=cap["font_size"], position=cap["position"],
-        highlight_words=HOOK_WORDS if highlight else None,
-    )
-    out_v = clip_dir / (Path(name).stem + "_cap.mp4")
-    burn_captions(ref, ass, out_v)
-    return {"rel": out_v.relative_to(root).as_posix()}
+            cap = CAPTION_PRESETS.get(style, CAPTION_PRESETS["default"])
+            ass = clip_dir / "captions_cap.ass"
+            make_captions_ass(
+                words, ass, w, h,
+                color=cap["color"], font_size=cap["font_size"], position=cap["position"],
+                highlight_words=HOOK_WORDS if highlight else None,
+            )
+            out_v = clip_dir / (Path(name).stem + "_cap.mp4")
+            burn_captions(ref, ass, out_v)
+            if not out_v.exists() or out_v.stat().st_size == 0:
+                out_v.unlink(missing_ok=True)
+                _caption_jobs[cap_id] = {"status": "error", "error": "Caption rendering failed."}
+                return
+            _caption_jobs[cap_id] = {"status": "done", "rel": out_v.relative_to(root).as_posix()}
+        except Exception as exc:  # noqa: BLE001
+            _caption_jobs[cap_id] = {"status": "error", "error": str(exc)[:300]}
+
+    threading.Thread(target=_work, daemon=True).start()
+    return {"ok": True, "caption_id": cap_id}
+
+
+@app.get("/api/caption/status/{caption_id}")
+def caption_status(caption_id: str):
+    j = _caption_jobs.get(caption_id)
+    if not j:
+        return JSONResponse({"error": "Unknown caption job."}, status_code=404)
+    return j
 
 
 @app.get("/api/download/{job_id}")
