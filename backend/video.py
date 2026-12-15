@@ -235,6 +235,6 @@ def burn_captions(clip: Path, ass_path: Path, out: Path) -> Path:
     clip_abs = str(Path(clip).resolve())
     out_abs = str(Path(out).resolve())
     run([_ff(), "-y", "-i", clip_abs, "-vf", "ass=" + ass_path.name,
-         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
          "-c:a", "copy", out_abs], cwd=ass_path.parent)
     return out
