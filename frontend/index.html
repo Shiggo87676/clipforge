@@ -171,7 +171,7 @@
             <button class="ghost" id="uploadCookies" style="margin-top:6px">Upload cookies.txt</button>
           </div>
           <div class="fld"><label>Language</label><select id="sLang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="zh">中文</option></select></div>
-          <div class="fld"><label>Social accounts</label><input type="text" id="sTiktok" placeholder="TikTok username" /><br/><br/><input type="text" id="sYoutube" placeholder="YouTube handle" /><br/><br/><input type="text" id="sInstagram" placeholder="Instagram username" /></div>
+          <div class="fld"><label>Social accounts</label><input type="text" id="sTiktok" placeholder="TikTok URL (e.g. https://www.tiktok.com/@you)" /><br/><br/><input type="text" id="sYoutube" placeholder="YouTube URL (e.g. https://youtube.com/@you)" /><br/><br/><input type="text" id="sInstagram" placeholder="Instagram URL" /><div id="socialLinks" style="margin-top:8px"></div></div>
           <div class="srow"><button class="primary" id="saveSettings">Save</button><button class="danger" id="logoutBtn">Log out</button></div>
           <button class="danger block" id="deleteBtn" style="margin-top:10px">Delete account</button>
         </div>
@@ -367,6 +367,11 @@
         $("sLang").value = s.language || "en";
         const soc = s.social || {};
         $("sTiktok").value = soc.tiktok || ""; $("sYoutube").value = soc.youtube || ""; $("sInstagram").value = soc.instagram || "";
+        const lnk = [];
+        if (soc.tiktok) lnk.push('<a href="' + esc(soc.tiktok) + '" target="_blank" rel="noopener">🎵 TikTok ↗</a>');
+        if (soc.youtube) lnk.push('<a href="' + esc(soc.youtube) + '" target="_blank" rel="noopener">▶️ YouTube ↗</a>');
+        if (soc.instagram) lnk.push('<a href="' + esc(soc.instagram) + '" target="_blank" rel="noopener">📸 Instagram ↗</a>');
+        $("socialLinks").innerHTML = lnk.length ? lnk.join(' &nbsp;&nbsp; ') : '';
         $("sKey").value = "";
         const cs = await fetch("/api/cookies/status").then(r => r.json());
         $("cookieStatus").textContent = cs.has_cookies ? "✅ cookies.txt is set" : "No cookies.txt uploaded yet.";
