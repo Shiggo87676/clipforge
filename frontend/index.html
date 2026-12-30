@@ -199,6 +199,8 @@
           <div><label for="clen">Clip length</label><select id="clen"><option value="15">15 sec</option><option value="30">30 sec</option><option value="45" selected>45 sec</option><option value="60">1 min</option><option value="90">1.5 min</option><option value="120">2 min</option></select></div>
           <div><label for="prov">Transcription</label><select id="prov"><option value="local" selected>Local</option><option value="groq">Cloud (fast)</option></select></div>
           <div><label for="apikey">Groq API key</label><input type="password" id="apikey" placeholder="gsk_… (saved)" /></div>
+          <div><label>&nbsp;</label><label class="check"><input type="checkbox" id="cap" checked /> add captions</label></div>
+          <div><label for="cstyle">Caption style</label><select id="cstyle"><option value="default" selected>Default</option><option value="big">Big &amp; Bold</option><option value="minimal">Minimal</option><option value="top">Top</option><option value="neon">Neon</option></select></div>
           <div><label>&nbsp;</label><label class="check"><input type="checkbox" id="spk" /> speaker labels</label></div>
           <div><label>&nbsp;</label><button class="primary" id="go" style="width:100%">Make clips</button></div>
         </div>
@@ -476,6 +478,8 @@
       fd.append("aspect", $("aspect").value);
       fd.append("clip_length", $("clen").value);
       fd.append("speaker_labels", $("spk").checked ? "true" : "false");
+      fd.append("add_captions", $("cap").checked ? "true" : "false");
+      fd.append("caption_style", $("cstyle").value);
       fd.append("provider", $("prov").value);
       fd.append("api_key", $("apikey").value);
       $("go").disabled = true; status("Starting…");
